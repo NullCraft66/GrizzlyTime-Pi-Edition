@@ -2,8 +2,7 @@
  * Uncomment all lines regarding javafx for java 11 support!
  */
 
-plugins {
-    id 'java'
+plugins {    id 'java'
     id 'com.github.johnrengelman.shadow' version '7.1.2'
     id 'application'
     id "org.openjfx.javafxplugin" version "0.1.0" apply false
@@ -11,7 +10,7 @@ plugins {
 }
 
 group 'GrizzlyTime'
-version '3.0.6'
+version '3.1.1'
 mainClassName = "Main"
 
 def javaVer = getVersion()
