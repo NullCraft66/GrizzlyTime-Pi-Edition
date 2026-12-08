@@ -279,22 +279,24 @@ public class UserActivity {
 
   // checks if ID is valid long and x digit number (x based on config file)
   public boolean isValidID(String userID) {
+    if (userID == null) {
+      return false;
+    }
+
+    userID = userID.trim();
     int idLength = LocalDbActivity.kIdLength;
     int mentorIdLength = LocalDbActivity.kIdLengthFallback;
 
-    try {
-      Long.parseLong(userID);
-
-      if (Constants.kMentorFallback) {
-        return userID.length() == idLength || userID.length() == mentorIdLength;
-
-      } else {
-        return userID.length() == idLength;
-      }
-
-    } catch (NumberFormatException e) {
-      // not a valid ID
+    if (!userID.matches("\\d+")) {
       return false;
     }
+
+    if (Constants.kMentorFallback) {
+      int minimumLength = Math.min(idLength, mentorIdLength);
+      int maximumLength = Math.max(idLength, mentorIdLength);
+      return userID.length() >= minimumLength && userID.length() <= maximumLength;
+    }
+
+    return userID.length() == idLength;
   }
 }
