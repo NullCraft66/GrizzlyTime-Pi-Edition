@@ -9,6 +9,8 @@ All notable changes to GrizzlyTime PI Edition are documented here.
 - Raspberry Pi deployment documentation for hardware, Java, Google Sheets credentials, building, running, USB scanners, autostart, and troubleshooting.
 - Administrative all-user logout command using the seven-digit code `0000000`.
 - VS Code launch configuration for the JavaFX application.
+- Optional per-meeting pizza ordering with editable topping requests.
+- Automatic creation of the `Pizza Requests` Google Sheet tab when the first request is saved.
 
 ### Changed
 

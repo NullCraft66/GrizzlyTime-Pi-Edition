@@ -9,6 +9,7 @@ This edition targets a Raspberry Pi 4 or 5 running Raspberry Pi OS 64-bit with D
 - Added the administrative `0000000` code for meeting controls: end a meeting or extend it.
 - Added Raspberry Pi installation, display, autostart, troubleshooting, and maintenance guidance.
 - Kept the original Google Sheets workflow and JavaFX interface.
+- Added optional per-meeting pizza requests with topping tracking.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full change history.
 
@@ -97,6 +98,14 @@ Replace `YOUR-ACCOUNT` with the GitHub account that owns this repository.
 
 The destination spreadsheet and application settings are controlled by `config.json`. Review the template before first use and confirm that the authorized account can access the sheet.
 
+### Optional pizza requests
+
+When an administrator starts a meeting, choose **Enable** in the pizza request prompt to open pizza ordering for that meeting. Choose **No Pizza** for regular meetings. The main screen's Pizza Request button is disabled unless the active meeting has ordering enabled.
+
+The first saved request creates a `Pizza Requests` tab in the spreadsheet. Each attendee can submit one request per meeting and update it later. The tab records the meeting, date, ID, name, toppings, notes/allergies, and last update time.
+
+For scheduled meetings, the optional `Pizza Enabled` value is stored in column H on the `Meetings` tab. Use `TRUE` or `FALSE`; starting a meeting from the admin controls writes this value automatically.
+
 ### 5. Build and run
 
 ```bash
@@ -109,7 +118,7 @@ For a distributable fat JAR:
 ```bash
 ./gradlew shadowJar
 ls -l build/libs
-java -jar build/libs/GrizzlyTime-3.0.0-all.jar
+java -jar build/libs/GrizzlyTime-3.1.1-all.jar
 ```
 
 The exact JAR filename follows the project version.

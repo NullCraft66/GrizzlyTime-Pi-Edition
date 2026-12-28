@@ -3,6 +3,7 @@ package scenes;
 import activities.KeyActivity;
 import activities.LocalDbActivity;
 import activities.MeetingActivity;
+import activities.PizzaActivity;
 import activities.UserActivity;
 import exceptions.CancelledUserCreationException;
 import exceptions.ConnectToWorksheetException;
@@ -42,8 +43,10 @@ public class GrizzlyScene {
 
   // define our scene objects
   private Button loginButton = new Button("Login/Logout");
+  private static Button pizzaButton = new Button("Pizza Request");
   private Hyperlink forgotIdLink = new Hyperlink("Forgot ID?");
   private UserActivity userActivity = new UserActivity();
+  private PizzaActivity pizzaActivity = new PizzaActivity(userActivity);
   private Text description = new Text(Constants.kUserTutorial);
   private Hyperlink creditsLink = new Hyperlink("Credits");
   private Text creditsText = new Text("v" + Constants.kVersion);
@@ -93,6 +96,7 @@ public class GrizzlyScene {
     meetingStatusText.setId("meetingStatus");
     studentIDBox.setId("textBox");
     loginButton.setId("confirmButton");
+    pizzaButton.setId("pizzaButton");
     forgotIdLink.setId("hyperlinkBottom");
     creditsLink.setId("hyperlinkBottom");
     optionsLink.setId("hyperlinkBottom");
@@ -130,6 +134,7 @@ public class GrizzlyScene {
     title.add(description, 0, 1);
     options.add(studentIDBox, 0, 0);
     options.add(loginButton, 1, 0);
+    options.add(pizzaButton, 2, 0);
     options.add(forgotIdLink, 0, 1);
     subRoot.add(title, 0, 0);
     subRoot.add(options, 0, 1);
@@ -145,6 +150,7 @@ public class GrizzlyScene {
 
     // handle our buttons
     setEventHandlers();
+    updatePizzaButtonState();
   }
 
   public void reShowUI(GridPane root) {
@@ -164,6 +170,8 @@ public class GrizzlyScene {
 
     // login button event handler
     loginButton.setOnAction(event -> confirmLogin());
+
+    pizzaButton.setOnAction(event -> pizzaActivity.openRequest());
 
     forgotIdLink.setOnAction(
         event -> {
@@ -263,7 +271,8 @@ public class GrizzlyScene {
           long hours = Long.parseLong(duration[0]);
           long minutes = duration.length > 1 ? Long.parseLong(duration[1]) : 0;
           if (hours >= 0 && minutes >= 0 && minutes < 60) {
-            meeting.startMeeting(meetingInfo[0], hours, minutes);
+            boolean pizzaEnabled = meetingInfo.length > 2 && Boolean.parseBoolean(meetingInfo[2]);
+            meeting.startMeeting(meetingInfo[0], hours, minutes, pizzaEnabled);
           }
         } catch (Exception e) {
           setMessageBoxText("Use a duration like 1:30.");
@@ -375,11 +384,23 @@ public class GrizzlyScene {
   }
 
   public static void setMeetingStatus(String text) {
+    updatePizzaButtonState();
     if (Platform.isFxApplicationThread()) {
       meetingStatusText.setText(text);
     } else {
       Platform.runLater(() -> meetingStatusText.setText(text));
     }
+  }
+
+  private static void updatePizzaButtonState() {
+    if (pizzaButton == null) return;
+    Runnable update =
+        () -> {
+          MeetingActivity meeting = MeetingActivity.getActiveInstance();
+          pizzaButton.setDisable(meeting == null || !meeting.isPizzaEnabled());
+        };
+    if (Platform.isFxApplicationThread()) update.run();
+    else Platform.runLater(update);
   }
 
   public static void clearInput() {

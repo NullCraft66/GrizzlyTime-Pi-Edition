@@ -50,6 +50,7 @@ public class DatabaseProcess {
   private static final String logPage = "Date Log";
   private static final String regPage = "Student Registration";
   private static final String meetingsPage = "Meetings";
+  private static final String pizzaPage = "Pizza Requests";
 
   public static boolean worksheetIsEmpty = false;
 
@@ -169,6 +170,15 @@ public class DatabaseProcess {
                         new AddSheetRequest()
                             .setProperties(new SheetProperties().setTitle("Date Log"))));
             LoggingUtils.log(Level.INFO, "Creating Date Log Sheet");
+          }
+
+          if (e.getDetails().getMessage().contains(pizzaPage)) {
+            requests.add(
+                new Request()
+                    .setAddSheet(
+                        new AddSheetRequest()
+                            .setProperties(new SheetProperties().setTitle(pizzaPage))));
+            LoggingUtils.log(Level.INFO, "Creating Pizza Requests Sheet");
           }
 
           BatchUpdateSpreadsheetRequest body =
@@ -367,6 +377,9 @@ public class DatabaseProcess {
 
       case Constants.kMeetingsSheet:
         return meetingsPage;
+
+      case Constants.kPizzaSheet:
+        return pizzaPage;
 
       default:
         return mainPage;

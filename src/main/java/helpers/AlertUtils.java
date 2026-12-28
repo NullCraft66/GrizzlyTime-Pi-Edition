@@ -138,7 +138,113 @@ public class AlertUtils {
     durationDialog.setContentText("Duration:");
     Optional<String> duration = durationDialog.showAndWait();
     if (!duration.isPresent()) return null;
-    return new String[] {name.get().trim(), duration.get().trim()};
+
+    Boolean pizzaEnabled = confirmPizzaOrdering();
+    if (pizzaEnabled == null) return null;
+    return new String[] {
+      name.get().trim(), duration.get().trim(), Boolean.toString(pizzaEnabled)
+    };
+  }
+
+  /** Returns true when this meeting should accept pizza requests, or null when cancelled. */
+  private Boolean confirmPizzaOrdering() {
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.initOwner(stage);
+    alert.getDialogPane().getStylesheets().add(Constants.kRootStylesheet);
+    alert.getDialogPane().getStyleClass().add("myDialog");
+    alert.setTitle("Pizza Requests");
+    alert.setHeaderText("Enable pizza requests for this meeting?");
+    alert.setContentText("Attendees will be able to submit or update their topping preferences.");
+
+    ButtonType enable = new ButtonType("Enable");
+    ButtonType skip = new ButtonType("No Pizza");
+    alert.getButtonTypes().setAll(enable, skip, ButtonType.CANCEL);
+
+    Optional<ButtonType> result = alert.showAndWait();
+    if (!result.isPresent() || result.get() == ButtonType.CANCEL) return null;
+    return result.get() == enable;
+  }
+
+  /** Collects one attendee's pizza preference for the currently active meeting. */
+  public String[] getPizzaRequest() {
+    Dialog<String[]> dialog = new Dialog<>();
+    dialog.initOwner(stage);
+    dialog.setTitle("Pizza Request");
+    dialog.setHeaderText("Choose your toppings");
+    dialog.getDialogPane().getStylesheets().add(Constants.kRootStylesheet);
+    dialog.getDialogPane().getStyleClass().add("myDialog");
+
+    ButtonType submit = new ButtonType("Save Request", ButtonBar.ButtonData.OK_DONE);
+    dialog.getDialogPane().getButtonTypes().addAll(submit, ButtonType.CANCEL);
+
+    GridPane grid = new GridPane();
+    grid.setHgap(10);
+    grid.setVgap(8);
+    grid.setPadding(new Insets(12));
+
+    TextField idField = new TextField();
+    idField.setPromptText("Student or mentor ID");
+    idField.setId("textField");
+    grid.add(new Label("ID:"), 0, 0);
+    grid.add(idField, 1, 0);
+
+    String[] toppingNames = {
+      "Cheese",
+      "Pepperoni",
+      "Sausage",
+      "Ham",
+      "Mushrooms",
+      "Onions",
+      "Peppers",
+      "Olives",
+      "Pineapple"
+    };
+    ArrayList<CheckBox> toppings = new ArrayList<>();
+    for (int i = 0; i < toppingNames.length; i++) {
+      CheckBox topping = new CheckBox(toppingNames[i]);
+      if (i == 0) topping.setSelected(true);
+      toppings.add(topping);
+      grid.add(topping, i % 3, 1 + i / 3);
+    }
+
+    TextField other = new TextField();
+    other.setPromptText("Other toppings, comma separated (optional)");
+    other.setId("textField");
+    GridPane.setColumnSpan(other, 3);
+    grid.add(other, 0, 4);
+
+    TextField notes = new TextField();
+    notes.setPromptText("Notes or allergies (optional)");
+    notes.setId("textField");
+    GridPane.setColumnSpan(notes, 3);
+    grid.add(notes, 0, 5);
+
+    dialog.getDialogPane().setContent(grid);
+    Node submitButton = dialog.getDialogPane().lookupButton(submit);
+    submitButton.setDisable(true);
+    idField
+        .textProperty()
+        .addListener(
+            (observable, oldValue, newValue) -> submitButton.setDisable(newValue.trim().isEmpty()));
+    Platform.runLater(idField::requestFocus);
+
+    dialog.setResultConverter(
+        button -> {
+          if (button != submit) return null;
+          ArrayList<String> selected = new ArrayList<>();
+          for (CheckBox topping : toppings) {
+            if (topping.isSelected()) selected.add(topping.getText());
+          }
+          String otherToppings = other.getText().trim();
+          if (!otherToppings.isEmpty()) selected.add(otherToppings);
+          String toppingText = selected.isEmpty() ? "Plain" : String.join(", ", selected);
+          return new String[] {
+            idField.getText().trim(), toppingText, notes.getText().trim()
+          };
+        });
+
+    Optional<String[]> result = dialog.showAndWait();
+    return result.orElse(null);
   }
 
   public long[] getMeetingExtension() {

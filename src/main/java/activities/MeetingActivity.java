@@ -3,10 +3,10 @@ package activities;
 import databases.DatabaseProcess;
 import helpers.Constants;
 import helpers.LoggingUtils;
+import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.Duration;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.concurrent.Executors;
@@ -21,16 +21,21 @@ public class MeetingActivity {
   private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE;
   private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("H:mm");
   private static final DateTimeFormatter DISPLAY_TIME = DateTimeFormatter.ofPattern("h:mm a");
-  private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(r -> {
-    Thread thread = new Thread(r, "meeting-scheduler");
-    thread.setDaemon(true);
-    return thread;
-  });
+  private final ScheduledExecutorService scheduler =
+      Executors.newSingleThreadScheduledExecutor(
+          r -> {
+            Thread thread = new Thread(r, "meeting-scheduler");
+            thread.setDaemon(true);
+            return thread;
+          });
   private final DatabaseProcess database = new DatabaseProcess();
   private final UserActivity users = new UserActivity();
   private String endedMeetingKey;
   private LocalDateTime extendedEndTime;
   private Integer activeMeetingRow;
+  private boolean activePizzaEnabled;
+  private String activeMeetingName;
+  private LocalDate activeMeetingDate;
 
   public MeetingActivity() {
     activeInstance = this;
@@ -45,6 +50,7 @@ public class MeetingActivity {
     recordAttendanceTotal();
     users.logoutAllUsers();
     updateMeetingRow("ENDED", LocalTime.now());
+    clearActiveMeeting();
     GrizzlyScene.setMessageBoxText("Meeting ended. Everyone has been logged out.");
   }
 
@@ -54,30 +60,53 @@ public class MeetingActivity {
     GrizzlyScene.setMessageBoxText("Meeting extended until " + extendedEndTime.toLocalTime());
   }
 
-  public synchronized void startMeeting(String name, long hours, long minutes) {
+  public synchronized void startMeeting(
+      String name, long hours, long minutes, boolean pizzaEnabled) {
     try {
       List<List<Object>> rows = database.returnWorksheetData(Constants.kMeetingsSheet);
       LocalDateTime start = LocalDateTime.now();
       int row = findUpcomingMeetingRow(rows, name, start);
+      database.updateSpreadSheet(1, 8, "Pizza Enabled", Constants.kMeetingsSheet);
 
       if (row > 0) {
         // Start the preset early, preserving its programmed end time.
         database.updateSpreadSheet(row, 3, start.toLocalDate().toString(), Constants.kMeetingsSheet);
-        database.updateSpreadSheet(row, 4, start.toLocalTime().withSecond(0).withNano(0).toString(), Constants.kMeetingsSheet);
+        database.updateSpreadSheet(
+            row,
+            4,
+            start.toLocalTime().withSecond(0).withNano(0).toString(),
+            Constants.kMeetingsSheet);
       } else {
         row = rows == null ? 2 : rows.size() + 1;
         LocalDateTime end = start.plus(Duration.ofHours(hours).plusMinutes(minutes));
         database.updateSpreadSheet(row, 1, String.valueOf(row - 1), Constants.kMeetingsSheet);
         database.updateSpreadSheet(row, 2, name, Constants.kMeetingsSheet);
         database.updateSpreadSheet(row, 3, start.toLocalDate().toString(), Constants.kMeetingsSheet);
-        database.updateSpreadSheet(row, 4, start.toLocalTime().withSecond(0).withNano(0).toString(), Constants.kMeetingsSheet);
-        database.updateSpreadSheet(row, 5, end.toLocalTime().withSecond(0).withNano(0).toString(), Constants.kMeetingsSheet);
+        database.updateSpreadSheet(
+            row,
+            4,
+            start.toLocalTime().withSecond(0).withNano(0).toString(),
+            Constants.kMeetingsSheet);
+        database.updateSpreadSheet(
+            row,
+            5,
+            end.toLocalTime().withSecond(0).withNano(0).toString(),
+            Constants.kMeetingsSheet);
         extendedEndTime = end;
       }
       database.updateSpreadSheet(row, 6, "ACTIVE", Constants.kMeetingsSheet);
+      database.updateSpreadSheet(
+          row, 8, pizzaEnabled ? "TRUE" : "FALSE", Constants.kMeetingsSheet);
       activeMeetingRow = row;
       endedMeetingKey = null;
-      GrizzlyScene.setMessageBoxText("Meeting started: " + name);
+      activePizzaEnabled = pizzaEnabled;
+      activeMeetingName = name;
+      activeMeetingDate = start.toLocalDate();
+      GrizzlyScene.setMeetingStatus(meetingStatus(name));
+      GrizzlyScene.setMessageBoxText(
+          pizzaEnabled
+              ? "Meeting started with pizza requests enabled."
+              : "Meeting started: " + name);
     } catch (Exception e) {
       LoggingUtils.log(Level.WARNING, e);
       GrizzlyScene.setMessageBoxText("Unable to start meeting. Check Google Sheets access.");
@@ -136,7 +165,12 @@ public class MeetingActivity {
         }
         if (isScheduledStatus(row.size() > 5 ? value(row, 5) : "")
             && !now.isBefore(LocalDateTime.of(date, start))
-            && now.isBefore(LocalDateTime.of(date, end))) return true;
+            && now.isBefore(LocalDateTime.of(date, end))) {
+          activePizzaEnabled = row.size() > 7 && "TRUE".equalsIgnoreCase(value(row, 7));
+          activeMeetingName = value(row, 1);
+          activeMeetingDate = date;
+          return true;
+        }
       }
     } catch (Exception e) {
       LoggingUtils.log(Level.WARNING, e);
@@ -178,6 +212,7 @@ public class MeetingActivity {
           recordAttendanceTotal();
           users.logoutAllUsers();
           updateMeetingRow("ENDED", endDateTime.toLocalTime());
+          clearActiveMeeting();
           GrizzlyScene.setMeetingStatus("No active meeting");
           GrizzlyScene.setMessageBoxText("Meeting ended. Everyone has been logged out.");
           return;
@@ -187,11 +222,17 @@ public class MeetingActivity {
             && now.isBefore(endDateTime)) {
           active = true;
           activeMeetingRow = i + 1;
-          GrizzlyScene.setMeetingStatus("Active meeting: " + value(row, 1));
+          activePizzaEnabled = row.size() > 7 && "TRUE".equalsIgnoreCase(value(row, 7));
+          activeMeetingName = value(row, 1);
+          activeMeetingDate = date;
+          GrizzlyScene.setMeetingStatus(meetingStatus(activeMeetingName));
           return;
         }
       }
-      if (!active) GrizzlyScene.setMeetingStatus(getUpcomingMeetingStatus(rows, now));
+      if (!active) {
+        clearActiveMeeting();
+        GrizzlyScene.setMeetingStatus(getUpcomingMeetingStatus(rows, now));
+      }
     } catch (Exception e) {
       LoggingUtils.log(Level.WARNING, e);
     }
@@ -222,6 +263,27 @@ public class MeetingActivity {
 
     if (nextStart == null) return "No active meeting";
     return "Upcoming meeting: " + nextName + " at " + nextStart.toLocalTime().format(DISPLAY_TIME);
+  }
+
+  public boolean isPizzaEnabled() {
+    return activePizzaEnabled;
+  }
+
+  public String getActiveMeetingLabel() {
+    if (activeMeetingName == null || activeMeetingDate == null) return "Unknown meeting";
+    return activeMeetingDate + " - " + activeMeetingName;
+  }
+
+  private String meetingStatus(String name) {
+    return activePizzaEnabled
+        ? "Active meeting: " + name + " (Pizza requests open)"
+        : "Active meeting: " + name;
+  }
+
+  private void clearActiveMeeting() {
+    activePizzaEnabled = false;
+    activeMeetingName = null;
+    activeMeetingDate = null;
   }
 
   private String value(List<Object> row, int index) {
