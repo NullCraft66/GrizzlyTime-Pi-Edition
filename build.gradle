@@ -10,7 +10,7 @@ plugins {    id 'java'
 }
 
 group 'GrizzlyTime'
-version '3.1.1'
+version '3.1.3'
 mainClassName = "Main"
 
 def javaVer = getVersion()
@@ -18,7 +18,7 @@ def osName = System.getProperty('os.name').toLowerCase()
 def isWindows = osName.contains('win')
 def isMac = osName.contains('mac')
 def isArm64 = System.getProperty('os.arch') == 'aarch64'
-def javafxVer = isArm64 ? '17' : (javaVer >= 21 ? '21.0.2' : (javaVer == 17 ? '18-ea+9' : '11.0.1'))
+def javafxVer = isArm64 ? '17' : (javaVer >= 21 ? '21.0.2' : (javaVer == 17 ? '17.0.2' : '11.0.1'))
 def javafxPlatform = isWindows ? 'win' : (isMac ? 'mac' : (isArm64 ? 'linux-aarch64' : 'linux'))
 
 if (javaVer >= 11) {

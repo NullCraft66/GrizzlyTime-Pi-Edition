@@ -119,7 +119,7 @@ For a distributable fat JAR:
 ```bash
 ./gradlew shadowJar
 ls -l build/libs
-java -jar build/libs/GrizzlyTime-3.1.1-all.jar
+java -jar build/libs/GrizzlyTime-3.1.3-all.jar
 ```
 
 The exact JAR filename follows the project version.
