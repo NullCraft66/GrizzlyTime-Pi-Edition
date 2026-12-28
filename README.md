@@ -10,6 +10,7 @@ This edition targets a Raspberry Pi 4 or 5 running Raspberry Pi OS 64-bit with D
 - Added Raspberry Pi installation, display, autostart, troubleshooting, and maintenance guidance.
 - Kept the original Google Sheets workflow and JavaFX interface.
 - Added optional per-meeting pizza requests with topping tracking.
+- Removed demographic registration fields; preferred pronouns are optional.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full change history.
 
@@ -100,9 +101,9 @@ The destination spreadsheet and application settings are controlled by `config.j
 
 ### Optional pizza requests
 
-When an administrator starts a meeting, choose **Enable** in the pizza request prompt to open pizza ordering for that meeting. Choose **No Pizza** for regular meetings. The main screen's Pizza Request button is disabled unless the active meeting has ordering enabled.
+When an administrator starts a meeting, choose **Enable** in the pizza request prompt to open pizza ordering for that meeting. Choose **No Pizza** for regular meetings. The main screen's Pizza Order button is hidden unless the active meeting has ordering enabled.
 
-The first saved request creates a `Pizza Requests` tab in the spreadsheet. Each attendee can submit one request per meeting and update it later. The tab records the meeting, date, ID, name, toppings, notes/allergies, and last update time.
+The first saved request creates a `Pizza Requests` tab in the spreadsheet. Each attendee can submit one request per meeting, review it, and update it later. The order menu also provides a topping-count summary and a list of submitted allergy/notes. The tab records the meeting, date, ID, name, toppings, notes/allergies, and last update time.
 
 For scheduled meetings, the optional `Pizza Enabled` value is stored in column H on the `Meetings` tab. Use `TRUE` or `FALSE`; starting a meeting from the admin controls writes this value automatically.
 

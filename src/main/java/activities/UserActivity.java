@@ -106,9 +106,10 @@ public class UserActivity {
       addUserInfoBasic(userData, userID, data, blankRow);
       data.add(new BatchUpdateData(blankRow, Constants.kEmailColumn, userData.get(3)));
       data.add(new BatchUpdateData(blankRow, Constants.kRoleColumn, userData.get(5)));
-      data.add(new BatchUpdateData(blankRow, Constants.kGenderColumn, userData.get(4)));
+      data.add(new BatchUpdateData(blankRow, Constants.kPronounsColumn, userData.get(4)));
 
       dbUtils.setCellDataBatch(data, Constants.kMainSheet);
+      dbUtils.setCellData(0, Constants.kPronounsColumn, "Preferred Pronouns", Constants.kMainSheet);
       dbUtils.getUpdatedData();
 
       ArrayList<String> columnLogged =

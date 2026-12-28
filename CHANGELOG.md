@@ -11,6 +11,8 @@ All notable changes to GrizzlyTime PI Edition are documented here.
 - VS Code launch configuration for the JavaFX application.
 - Optional per-meeting pizza ordering with editable topping requests.
 - Automatic creation of the `Pizza Requests` Google Sheet tab when the first request is saved.
+- Removed ethnicity and gender registration fields; preferred pronouns are optional.
+- Added pizza order editing and meeting-level topping/allergy summaries.
 
 ### Changed
 

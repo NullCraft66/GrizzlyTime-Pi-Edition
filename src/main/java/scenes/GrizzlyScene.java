@@ -26,6 +26,7 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
 import javafx.scene.text.Text;
 import javafx.scene.text.TextAlignment;
 import javafx.stage.Stage;
@@ -43,7 +44,7 @@ public class GrizzlyScene {
 
   // define our scene objects
   private Button loginButton = new Button("Login/Logout");
-  private static Button pizzaButton = new Button("Pizza Request");
+  private static Button pizzaButton = new Button("Pizza Order");
   private Hyperlink forgotIdLink = new Hyperlink("Forgot ID?");
   private UserActivity userActivity = new UserActivity();
   private PizzaActivity pizzaActivity = new PizzaActivity(userActivity);
@@ -125,7 +126,8 @@ public class GrizzlyScene {
 
     // set bottom pane details
     bottomPane.setId("bottomPane");
-    bottomPane.setLeft(optionsLink);
+    HBox bottomActions = new HBox(8, optionsLink, pizzaButton);
+    bottomPane.setLeft(bottomActions);
     bottomPane.setCenter(creditsText);
     bottomPane.setRight(creditsLink);
     bottomPane.setMinWidth(subRoot.getWidth());
@@ -134,7 +136,6 @@ public class GrizzlyScene {
     title.add(description, 0, 1);
     options.add(studentIDBox, 0, 0);
     options.add(loginButton, 1, 0);
-    options.add(pizzaButton, 2, 0);
     options.add(forgotIdLink, 0, 1);
     subRoot.add(title, 0, 0);
     subRoot.add(options, 0, 1);
@@ -171,7 +172,7 @@ public class GrizzlyScene {
     // login button event handler
     loginButton.setOnAction(event -> confirmLogin());
 
-    pizzaButton.setOnAction(event -> pizzaActivity.openRequest());
+    pizzaButton.setOnAction(event -> pizzaActivity.openOrderMenu());
 
     forgotIdLink.setOnAction(
         event -> {
@@ -397,7 +398,10 @@ public class GrizzlyScene {
     Runnable update =
         () -> {
           MeetingActivity meeting = MeetingActivity.getActiveInstance();
-          pizzaButton.setDisable(meeting == null || !meeting.isPizzaEnabled());
+          boolean visible = meeting != null && meeting.isPizzaEnabled();
+          pizzaButton.setVisible(visible);
+          pizzaButton.setManaged(visible);
+          pizzaButton.setDisable(!visible);
         };
     if (Platform.isFxApplicationThread()) update.run();
     else Platform.runLater(update);

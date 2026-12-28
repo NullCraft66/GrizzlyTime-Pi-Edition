@@ -165,12 +165,39 @@ public class AlertUtils {
     return result.get() == enable;
   }
 
+  public String getPizzaOrderAction() {
+    Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+    alert.initOwner(stage);
+    alert.getDialogPane().getStylesheets().add(Constants.kRootStylesheet);
+    alert.getDialogPane().getStyleClass().add("myDialog");
+    alert.setTitle("Pizza Order");
+    alert.setHeaderText("What would you like to do?");
+    ButtonType request = new ButtonType("Request / Edit Pizza");
+    ButtonType summary = new ButtonType("Summary");
+    alert.getButtonTypes().setAll(request, summary, ButtonType.CANCEL);
+
+    Optional<ButtonType> result = alert.showAndWait();
+    if (!result.isPresent() || result.get() == ButtonType.CANCEL) return null;
+    return result.get() == request ? "REQUEST" : "SUMMARY";
+  }
+
+  public String getPizzaRequestId() {
+    TextInputDialog dialog = new TextInputDialog();
+    dialog.initOwner(stage);
+    dialog.setTitle("Pizza Order");
+    dialog.setHeaderText("Enter your ID to review or edit your request.");
+    dialog.setContentText("Student or mentor ID:");
+    Optional<String> result = dialog.showAndWait();
+    if (!result.isPresent() || result.get().trim().isEmpty()) return null;
+    return result.get().trim();
+  }
+
   /** Collects one attendee's pizza preference for the currently active meeting. */
-  public String[] getPizzaRequest() {
+  public String[] getPizzaRequest(String studentId, String existingToppings, String existingNotes) {
     Dialog<String[]> dialog = new Dialog<>();
     dialog.initOwner(stage);
     dialog.setTitle("Pizza Request");
-    dialog.setHeaderText("Choose your toppings");
+    dialog.setHeaderText("Review or edit your toppings");
     dialog.getDialogPane().getStylesheets().add(Constants.kRootStylesheet);
     dialog.getDialogPane().getStyleClass().add("myDialog");
 
@@ -182,11 +209,9 @@ public class AlertUtils {
     grid.setVgap(8);
     grid.setPadding(new Insets(12));
 
-    TextField idField = new TextField();
-    idField.setPromptText("Student or mentor ID");
-    idField.setId("textField");
-    grid.add(new Label("ID:"), 0, 0);
-    grid.add(idField, 1, 0);
+    Label idLabel = new Label("ID: " + studentId);
+    grid.add(idLabel, 0, 0);
+    GridPane.setColumnSpan(idLabel, 3);
 
     String[] toppingNames = {
       "Cheese",
@@ -200,33 +225,50 @@ public class AlertUtils {
       "Pineapple"
     };
     ArrayList<CheckBox> toppings = new ArrayList<>();
+    String storedToppings = existingToppings == null ? "" : existingToppings.trim();
+    StringBuilder customToppings = new StringBuilder();
     for (int i = 0; i < toppingNames.length; i++) {
       CheckBox topping = new CheckBox(toppingNames[i]);
-      if (i == 0) topping.setSelected(true);
+      if (containsTopping(storedToppings, toppingNames[i])) topping.setSelected(true);
       toppings.add(topping);
       grid.add(topping, i % 3, 1 + i / 3);
+    }
+
+    if (storedToppings.isEmpty()) toppings.get(0).setSelected(true);
+    for (String part : storedToppings.split(",")) {
+      String value = part.trim();
+      if (value.isEmpty() || "plain".equalsIgnoreCase(value)) continue;
+      boolean known = false;
+      for (String toppingName : toppingNames) {
+        if (toppingName.equalsIgnoreCase(value)) {
+          known = true;
+          break;
+        }
+      }
+      if (!known) {
+        if (customToppings.length() > 0) customToppings.append(", ");
+        customToppings.append(value);
+      }
     }
 
     TextField other = new TextField();
     other.setPromptText("Other toppings, comma separated (optional)");
     other.setId("textField");
+    other.setText(customToppings.toString());
     GridPane.setColumnSpan(other, 3);
     grid.add(other, 0, 4);
 
     TextField notes = new TextField();
     notes.setPromptText("Notes or allergies (optional)");
     notes.setId("textField");
+    notes.setText(existingNotes == null ? "" : existingNotes);
     GridPane.setColumnSpan(notes, 3);
     grid.add(notes, 0, 5);
 
     dialog.getDialogPane().setContent(grid);
     Node submitButton = dialog.getDialogPane().lookupButton(submit);
-    submitButton.setDisable(true);
-    idField
-        .textProperty()
-        .addListener(
-            (observable, oldValue, newValue) -> submitButton.setDisable(newValue.trim().isEmpty()));
-    Platform.runLater(idField::requestFocus);
+    submitButton.setDisable(false);
+    Platform.runLater(() -> submitButton.requestFocus());
 
     dialog.setResultConverter(
         button -> {
@@ -238,13 +280,36 @@ public class AlertUtils {
           String otherToppings = other.getText().trim();
           if (!otherToppings.isEmpty()) selected.add(otherToppings);
           String toppingText = selected.isEmpty() ? "Plain" : String.join(", ", selected);
-          return new String[] {
-            idField.getText().trim(), toppingText, notes.getText().trim()
-          };
+          return new String[] {studentId, toppingText, notes.getText().trim()};
         });
 
     Optional<String[]> result = dialog.showAndWait();
     return result.orElse(null);
+  }
+
+  private boolean containsTopping(String toppings, String topping) {
+    for (String part : toppings.split(",")) {
+      if (topping.equalsIgnoreCase(part.trim())) return true;
+    }
+    return false;
+  }
+
+  public void showPizzaSummary(String summary) {
+    Dialog<Void> dialog = new Dialog<>();
+    dialog.initOwner(stage);
+    dialog.setTitle("Pizza Order Summary");
+    dialog.setHeaderText("Current meeting requests");
+    dialog.getDialogPane().getStylesheets().add(Constants.kRootStylesheet);
+    dialog.getDialogPane().getStyleClass().add("myDialog");
+    dialog.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+
+    TextArea text = new TextArea(summary);
+    text.setEditable(false);
+    text.setWrapText(true);
+    text.setPrefRowCount(14);
+    text.setPrefColumnCount(45);
+    dialog.getDialogPane().setContent(text);
+    dialog.showAndWait();
   }
 
   public long[] getMeetingExtension() {
@@ -405,9 +470,14 @@ public class AlertUtils {
 
     Platform.runLater(sheet::requestFocus);
 
-    Optional result = dialog.showAndWait();
+    Optional<ButtonType> result = dialog.showAndWait();
 
-    ButtonType resultButtonType = (ButtonType) result.get();
+    if (!result.isPresent()) {
+      CommonUtils.exitApplication();
+      return "";
+    }
+
+    ButtonType resultButtonType = result.get();
 
     String spreadsheet = "";
     if (resultButtonType.getButtonData() == ButtonBar.ButtonData.OK_DONE) {
@@ -469,28 +539,21 @@ public class AlertUtils {
     RadioButton mentorRadio = new RadioButton("Mentor");
     RadioButton studentRadio = new RadioButton("Student");
 
-    ToggleGroup genderRadioGroup = new ToggleGroup();
-
-    RadioButton maleRadio = new RadioButton("Male");
-    RadioButton otherRadio = new RadioButton("Other");
-    RadioButton femaleRadio = new RadioButton("Female");
-
-    otherRadio.fire();
-
     studentRadio.fire();
 
     mentorRadio.setToggleGroup(studentRadioGroup);
     studentRadio.setToggleGroup(studentRadioGroup);
 
-    GridPane genderPane = new GridPane();
+    ComboBox<String> pronouns = new ComboBox<>();
+    pronouns.getItems().addAll("Prefer not to say", "He/Him", "She/Her", "They/Them", "Other");
+    pronouns.setValue("Prefer not to say");
+    pronouns.setId("textField");
 
-    maleRadio.setToggleGroup(genderRadioGroup);
-    femaleRadio.setToggleGroup(genderRadioGroup);
-    otherRadio.setToggleGroup(genderRadioGroup);
-
-    genderPane.add(maleRadio, 0, 0);
-    genderPane.add(femaleRadio, 1, 0);
-    genderPane.add(otherRadio, 2, 0);
+    TextField otherPronouns = new TextField();
+    otherPronouns.setPromptText("Enter preferred pronouns");
+    otherPronouns.setId("textField");
+    otherPronouns.setVisible(false);
+    otherPronouns.setManaged(false);
 
     grid.add(new Label("First Name:"), 0, 0);
     grid.add(firstName, 1, 0);
@@ -499,16 +562,17 @@ public class AlertUtils {
     grid.add(new Label("Email:"), 0, 2);
     grid.add(email, 1, 2);
 
-    GridPane.setColumnSpan(genderPane, 2);
-    grid.add(genderPane, 0, 3);
+    grid.add(new Label("Preferred Pronouns (optional):"), 0, 3);
+    grid.add(pronouns, 1, 3);
+    grid.add(otherPronouns, 1, 4);
 
     GridPane.setHalignment(grid, HPos.CENTER);
 
     GridPane.setHalignment(studentRadio, HPos.CENTER);
     GridPane.setHalignment(studentRadio, HPos.CENTER);
 
-    grid.add(studentRadio, 0, 4);
-    grid.add(mentorRadio, 1, 4);
+    grid.add(studentRadio, 0, 5);
+    grid.add(mentorRadio, 1, 5);
 
     dialog.getDialogPane().setContent(grid);
 
@@ -516,28 +580,43 @@ public class AlertUtils {
 
     button.setDisable(true);
 
-    email
-        .textProperty()
+    Pattern emailPattern =
+        Pattern.compile("^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$", Pattern.CASE_INSENSITIVE);
+    Runnable updateRegistrationButton =
+        () -> {
+          boolean validEmail = emailPattern.matcher(email.getText().trim()).matches();
+          boolean validOtherPronouns =
+              !"Other".equals(pronouns.getValue()) || !otherPronouns.getText().trim().isEmpty();
+          button.setDisable(!validEmail || !validOtherPronouns);
+        };
+
+    email.textProperty().addListener((observable, oldValue, newValue) -> updateRegistrationButton.run());
+    pronouns
+        .valueProperty()
         .addListener(
             (observable, oldValue, newValue) -> {
-              Pattern regex =
-                  Pattern.compile(
-                      "^[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,6}$", Pattern.CASE_INSENSITIVE);
-              Matcher matcher = regex.matcher(newValue);
-
-              if (matcher.matches()) {
-                button.setDisable(false);
-              }
+              boolean otherSelected = "Other".equals(newValue);
+              otherPronouns.setVisible(otherSelected);
+              otherPronouns.setManaged(otherSelected);
+              updateRegistrationButton.run();
             });
+    otherPronouns
+        .textProperty()
+        .addListener((observable, oldValue, newValue) -> updateRegistrationButton.run());
 
     // Request focus on the firstname field by default.
     Platform.runLater(firstName::requestFocus);
 
-    Optional result = dialog.showAndWait();
+    Optional<ButtonType> result = dialog.showAndWait();
 
     ArrayList<String> data = new ArrayList<>();
 
-    ButtonType resultButtonType = (ButtonType) result.get();
+    if (!result.isPresent()) {
+      data.add("FALSE");
+      return data;
+    }
+
+    ButtonType resultButtonType = result.get();
 
     if (resultButtonType.getButtonData() == ButtonBar.ButtonData.OK_DONE) {
       data.add("TRUE");
@@ -545,13 +624,13 @@ public class AlertUtils {
       data.add(lastName.getText());
       data.add(email.getText());
 
-      if (maleRadio.isSelected()) {
-        data.add("MALE");
-      } else if (femaleRadio.isSelected()) {
-        data.add("FEMALE");
-      } else {
-        data.add("OTHER");
+      String pronounValue = pronouns.getValue();
+      if ("Other".equals(pronounValue)) {
+        pronounValue = otherPronouns.getText().trim();
+      } else if ("Prefer not to say".equals(pronounValue)) {
+        pronounValue = "";
       }
+      data.add(pronounValue);
 
       data.add(mentorRadio.isSelected() ? "MENTOR" : "STUDENT");
 

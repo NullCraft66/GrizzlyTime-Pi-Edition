@@ -4,7 +4,6 @@ import activities.LocalDbActivity;
 
 public class Constants {
   // spreadsheet layout
-  public static final int kEthnicityColumn = 11;
   public static final int kLoggedInColumn = 10;
   public static final int kTotalHoursColumn = 9;
   public static final int kHoursColumn = 8;
@@ -13,7 +12,7 @@ public class Constants {
   public static final int kStudentIdColumn = 0;
   public static final int kFirstNameColumn = 1;
   public static final int kLastNameColumn = 2;
-  public static final int kGenderColumn = 5;
+  public static final int kPronounsColumn = 5;
   public static final int kRoleColumn = 4;
   public static final int kEmailColumn = 3;
 
@@ -49,9 +48,9 @@ public class Constants {
   // main ui constants
   public static final String kUserTutorial =
       "Type in your Student ID to login. If you do not have a Student ID,"
-          + "\nenter any "
+          + "\nenter a 6- to "
           + LocalDbActivity.kIdLengthFallback
-          + " digit ID number.";
+          + "-digit ID number.";
   public static final int kMainStageWidth = 608;
   public static final int kMainStageHeight = 720;
   public static final String kApplicationName = "GrizzlyTime JavaFX Edition";
