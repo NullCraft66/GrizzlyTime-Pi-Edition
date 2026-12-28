@@ -44,23 +44,37 @@ public class PizzaActivity {
 
     String studentId = alertUtils.getPizzaRequestId();
     if (studentId == null) return;
+    openRequestForUser(meeting, studentId);
+  }
+
+  /** Opens the request form for a user who just signed in, without asking for the ID again. */
+  public void promptForSignedInUser(String studentId) {
+    MeetingActivity meeting = MeetingActivity.getActiveInstance();
+    if (meeting == null || !meeting.isPizzaEnabled()) return;
+    openRequestForUser(meeting, studentId);
+  }
+
+  private void openRequestForUser(MeetingActivity meeting, String studentId) {
+    if (studentId == null || studentId.trim().isEmpty()) return;
+    studentId = studentId.trim();
     if (!users.isValidID(studentId)) {
       GrizzlyScene.setMessageBoxText("Enter a valid numeric ID.");
       return;
     }
 
+    final String requestStudentId = studentId;
     Thread worker =
         new Thread(
             () -> {
               try {
                 List<List<Object>> rows = database.returnWorksheetData(Constants.kPizzaSheet);
                 String[] existing =
-                    findExistingRequest(rows, meeting.getActiveMeetingLabel(), studentId);
+                    findExistingRequest(rows, meeting.getActiveMeetingLabel(), requestStudentId);
                 Platform.runLater(
                     () -> {
                       String[] request =
                           alertUtils.getPizzaRequest(
-                              studentId,
+                              requestStudentId,
                               existing == null ? "" : existing[0],
                               existing == null ? "" : existing[1]);
                       if (request != null) saveRequest(meeting, request);

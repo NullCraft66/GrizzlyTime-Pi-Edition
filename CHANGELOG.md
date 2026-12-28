@@ -2,7 +2,7 @@
 
 All notable changes to GrizzlyTime PI Edition are documented here.
 
-## Unreleased - Raspberry Pi Edition
+## 3.1.5 - Raspberry Pi Edition
 
 ### Added
 
@@ -18,6 +18,9 @@ All notable changes to GrizzlyTime PI Edition are documented here.
 
 - README now documents Raspberry Pi OS Desktop as the target environment.
 - Clarified that this is a Raspberry Pi-compatible desktop deployment and does not add GPIO-specific functionality.
+- Login now uses one name-confirmation prompt instead of asking users to confirm the ID number first.
+- Pizza requests open automatically after a successful sign-in when the active meeting has pizza enabled.
+- Widened the registration layout so optional pronoun choices are not clipped.
 
 ### Administrative logout behavior
 

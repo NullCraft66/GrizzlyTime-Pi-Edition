@@ -103,7 +103,7 @@ The destination spreadsheet and application settings are controlled by `config.j
 
 When an administrator starts a meeting, choose **Enable** in the pizza request prompt to open pizza ordering for that meeting. Choose **No Pizza** for regular meetings. The main screen's Pizza Order button is hidden unless the active meeting has ordering enabled.
 
-The first saved request creates a `Pizza Requests` tab in the spreadsheet. Each attendee can submit one request per meeting, review it, and update it later. The order menu also provides a topping-count summary and a list of submitted allergy/notes. The tab records the meeting, date, ID, name, toppings, notes/allergies, and last update time.
+The first saved request creates a `Pizza Requests` tab in the spreadsheet. Each attendee can submit one request per meeting, review it, and update it later. When pizza is enabled, the request form also opens automatically after a successful sign-in; canceling it does not undo the sign-in. The order menu also provides a topping-count summary and a list of submitted allergy/notes. The tab records the meeting, date, ID, name, toppings, notes/allergies, and last update time.
 
 For scheduled meetings, the optional `Pizza Enabled` value is stored in column I on the `Meetings` tab. Use `TRUE` or `FALSE`; starting a meeting from the admin controls writes this value automatically. Column H remains available for attendance totals.
 
@@ -119,7 +119,7 @@ For a distributable fat JAR:
 ```bash
 ./gradlew shadowJar
 ls -l build/libs
-java -jar build/libs/GrizzlyTime-3.1.4-all.jar
+java -jar build/libs/GrizzlyTime-3.1.5-all.jar
 ```
 
 The exact JAR filename follows the project version.

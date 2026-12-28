@@ -1,7 +1,6 @@
 package scenes;
 
 import activities.KeyActivity;
-import activities.LocalDbActivity;
 import activities.MeetingActivity;
 import activities.PizzaActivity;
 import activities.UserActivity;
@@ -57,9 +56,6 @@ public class GrizzlyScene {
   private AlertUtils alertUtils = new AlertUtils();
 
   private GridPane subRoot = new GridPane();
-
-  // boolean state variables
-  private boolean handsFreeMode = LocalDbActivity.kHandsFreeMode;
 
   // our upper image
   private ImageView imageView;
@@ -242,18 +238,8 @@ public class GrizzlyScene {
       return;
     }
 
-    if (!handsFreeMode) {
-      // confirm that the user wants to login/logout
-      if (alertUtils.confirmInput("Confirm login/logout of user: " + studentIDBox.getText())) {
-        loginUser();
-      } else {
-        setMessageBoxText("");
-      }
-
-      // show no prompts
-    } else {
-      loginUser();
-    }
+    // loginUser performs the name confirmation for registered accounts.
+    loginUser();
   }
 
   private void handleMeetingControls() {
@@ -331,11 +317,13 @@ public class GrizzlyScene {
               if (!(userActivity.isUserLoggedIn(userID))) {
                 LoggingUtils.log(Level.INFO, "Logging in: " + userID);
                 userActivity.loginUser(userID);
+                pizzaActivity.promptForSignedInUser(userID);
               }
             } else if (alertUtils.confirmUserNameFromBackground(displayName)) {
               if (!userActivity.isUserLoggedIn(userID)) {
                 LoggingUtils.log(Level.INFO, "Logging in: " + userID);
                 userActivity.loginUser(userID);
+                pizzaActivity.promptForSignedInUser(userID);
               } else {
                 LoggingUtils.log(Level.INFO, "Logging out: " + userID);
                 userActivity.logoutUser(userID);

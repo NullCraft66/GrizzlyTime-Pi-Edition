@@ -15,6 +15,7 @@ import javafx.scene.Node;
 import javafx.scene.control.*;
 import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
+import javafx.scene.layout.ColumnConstraints;
 import javafx.scene.layout.GridPane;
 import javafx.scene.text.Text;
 import javafx.stage.Stage;
@@ -446,6 +447,17 @@ public class AlertUtils {
     grid.setAlignment(Pos.CENTER);
     grid.setId("accountGrid");
 
+    // Keep the label and input columns wide enough for the registration text.
+    ColumnConstraints labelColumn = new ColumnConstraints();
+    labelColumn.setMinWidth(205);
+    labelColumn.setPrefWidth(205);
+    ColumnConstraints inputColumn = new ColumnConstraints();
+    inputColumn.setMinWidth(300);
+    inputColumn.setPrefWidth(300);
+    grid.getColumnConstraints().addAll(labelColumn, inputColumn);
+    grid.setMinWidth(535);
+    grid.setPrefWidth(535);
+
     TextField sheet = new TextField("");
     sheet.setMinWidth(400);
 
@@ -544,10 +556,16 @@ public class AlertUtils {
     mentorRadio.setToggleGroup(studentRadioGroup);
     studentRadio.setToggleGroup(studentRadioGroup);
 
+    String otherPronounsOption = "Other (please enter)";
     ComboBox<String> pronouns = new ComboBox<>();
-    pronouns.getItems().addAll("Prefer not to say", "He/Him", "She/Her", "They/Them", "Other");
+    pronouns
+        .getItems()
+        .addAll("Prefer not to say", "He/Him", "She/Her", "They/Them", otherPronounsOption);
     pronouns.setValue("Prefer not to say");
-    pronouns.setId("textField");
+    pronouns.setId("pronounsCombo");
+    pronouns.setMinWidth(300);
+    pronouns.setPrefWidth(300);
+    pronouns.setMaxWidth(300);
 
     TextField otherPronouns = new TextField();
     otherPronouns.setPromptText("Enter preferred pronouns");
@@ -562,7 +580,7 @@ public class AlertUtils {
     grid.add(new Label("Email:"), 0, 2);
     grid.add(email, 1, 2);
 
-    grid.add(new Label("Preferred Pronouns (optional):"), 0, 3);
+    grid.add(new Label("Pronouns (optional):"), 0, 3);
     grid.add(pronouns, 1, 3);
     grid.add(otherPronouns, 1, 4);
 
@@ -595,7 +613,7 @@ public class AlertUtils {
         .valueProperty()
         .addListener(
             (observable, oldValue, newValue) -> {
-              boolean otherSelected = "Other".equals(newValue);
+              boolean otherSelected = otherPronounsOption.equals(newValue);
               otherPronouns.setVisible(otherSelected);
               otherPronouns.setManaged(otherSelected);
               updateRegistrationButton.run();
@@ -625,7 +643,7 @@ public class AlertUtils {
       data.add(email.getText());
 
       String pronounValue = pronouns.getValue();
-      if ("Other".equals(pronounValue)) {
+      if (otherPronounsOption.equals(pronounValue)) {
         pronounValue = otherPronouns.getText().trim();
       } else if ("Prefer not to say".equals(pronounValue)) {
         pronounValue = "";
