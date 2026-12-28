@@ -38,7 +38,7 @@ public class GrizzlyScene {
   // this scene directly
   private static Label messageText = new Label("");
 
-  private static Label meetingStatusText = new Label("No active meeting");
+  private static Label meetingStatusText = new Label("No meeting scheduled");
 
   private static TextField studentIDBox = new TextField();
 

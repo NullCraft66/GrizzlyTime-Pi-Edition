@@ -21,6 +21,7 @@ public class MeetingActivity {
   private static final DateTimeFormatter DATE = DateTimeFormatter.ISO_LOCAL_DATE;
   private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("H:mm");
   private static final DateTimeFormatter DISPLAY_TIME = DateTimeFormatter.ofPattern("h:mm a");
+  private static final DateTimeFormatter DISPLAY_DATE = DateTimeFormatter.ofPattern("MMM d");
   private final ScheduledExecutorService scheduler =
       Executors.newSingleThreadScheduledExecutor(
           r -> {
@@ -182,7 +183,7 @@ public class MeetingActivity {
     try {
       List<List<Object>> rows = database.returnWorksheetData(Constants.kMeetingsSheet);
       if (rows == null) {
-        GrizzlyScene.setMeetingStatus("No active meeting");
+        GrizzlyScene.setMeetingStatus("No meeting scheduled");
         return;
       }
       LocalDateTime now = LocalDateTime.now();
@@ -213,7 +214,7 @@ public class MeetingActivity {
           users.logoutAllUsers();
           updateMeetingRow("ENDED", endDateTime.toLocalTime());
           clearActiveMeeting();
-          GrizzlyScene.setMeetingStatus("No active meeting");
+          GrizzlyScene.setMeetingStatus(getUpcomingMeetingStatus(rows, now));
           GrizzlyScene.setMessageBoxText("Meeting ended. Everyone has been logged out.");
           return;
         }
@@ -261,8 +262,16 @@ public class MeetingActivity {
       }
     }
 
-    if (nextStart == null) return "No active meeting";
-    return "Upcoming meeting: " + nextName + " at " + nextStart.toLocalTime().format(DISPLAY_TIME);
+    if (nextStart == null) return "No meeting scheduled";
+    String dateText =
+        nextStart.toLocalDate().equals(now.toLocalDate())
+            ? ""
+            : " on " + nextStart.toLocalDate().format(DISPLAY_DATE);
+    return "Upcoming meeting: "
+        + nextName
+        + dateText
+        + " at "
+        + nextStart.toLocalTime().format(DISPLAY_TIME);
   }
 
   public boolean isPizzaEnabled() {
