@@ -28,6 +28,7 @@ public class Constants {
   public static final int kRegistrationSheet = 2;
   public static final int kMeetingsSheet = 3;
   public static final int kPizzaSheet = 4;
+  public static final int kMeetingsPizzaEnabledColumn = 8;
 
   // configuration locations
   public static final String kConfigName = "config.json";
@@ -77,7 +78,7 @@ public class Constants {
   public static final boolean kCreditsBearPreserveRatio = true;
   public static final int kCreditsWrapTextWidth = 285;
 
-  public static final String kVersion = "3.1.3";
+  public static final String kVersion = "3.1.4";
 
   // splash constants
   public static final int kSplashWidth = 390;

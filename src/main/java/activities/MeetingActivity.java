@@ -67,7 +67,8 @@ public class MeetingActivity {
       List<List<Object>> rows = database.returnWorksheetData(Constants.kMeetingsSheet);
       LocalDateTime start = LocalDateTime.now();
       int row = findUpcomingMeetingRow(rows, name, start);
-      database.updateSpreadSheet(1, 8, "Pizza Enabled", Constants.kMeetingsSheet);
+      database.updateSpreadSheet(
+          1, Constants.kMeetingsPizzaEnabledColumn + 1, "Pizza Enabled", Constants.kMeetingsSheet);
 
       if (row > 0) {
         // Start the preset early, preserving its programmed end time.
@@ -97,7 +98,10 @@ public class MeetingActivity {
       }
       database.updateSpreadSheet(row, 6, "ACTIVE", Constants.kMeetingsSheet);
       database.updateSpreadSheet(
-          row, 8, pizzaEnabled ? "TRUE" : "FALSE", Constants.kMeetingsSheet);
+          row,
+          Constants.kMeetingsPizzaEnabledColumn + 1,
+          pizzaEnabled ? "TRUE" : "FALSE",
+          Constants.kMeetingsSheet);
       activeMeetingRow = row;
       endedMeetingKey = null;
       activePizzaEnabled = pizzaEnabled;
@@ -167,7 +171,9 @@ public class MeetingActivity {
         if (isScheduledStatus(row.size() > 5 ? value(row, 5) : "")
             && !now.isBefore(LocalDateTime.of(date, start))
             && now.isBefore(LocalDateTime.of(date, end))) {
-          activePizzaEnabled = row.size() > 7 && "TRUE".equalsIgnoreCase(value(row, 7));
+          activePizzaEnabled =
+              row.size() > Constants.kMeetingsPizzaEnabledColumn
+                  && "TRUE".equalsIgnoreCase(value(row, Constants.kMeetingsPizzaEnabledColumn));
           activeMeetingName = value(row, 1);
           activeMeetingDate = date;
           return true;
@@ -223,7 +229,9 @@ public class MeetingActivity {
             && now.isBefore(endDateTime)) {
           active = true;
           activeMeetingRow = i + 1;
-          activePizzaEnabled = row.size() > 7 && "TRUE".equalsIgnoreCase(value(row, 7));
+          activePizzaEnabled =
+              row.size() > Constants.kMeetingsPizzaEnabledColumn
+                  && "TRUE".equalsIgnoreCase(value(row, Constants.kMeetingsPizzaEnabledColumn));
           activeMeetingName = value(row, 1);
           activeMeetingDate = date;
           GrizzlyScene.setMeetingStatus(meetingStatus(activeMeetingName));
